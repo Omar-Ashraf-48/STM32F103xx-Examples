@@ -70,12 +70,11 @@ int main () {
         ADC1_CR2 |= (1 << 22U); // start a regular conversion
         
         // Refer to RM0008 page 237 on ADC_SR
-        if (((ADC1_SR >> 1) & 0b1)) {// check for EOC
-            rawADC = ADC1_DR; // update the new value
-            rawADC &= ~(0xFFFFF000UL); // make sure the only usable bits are the first 12
+        while (!(ADC1_SR & (1 << 1))) {} // check for EOC
+        rawADC = ADC1_DR; // update the new value
+        rawADC &= ~(0xFFFFF000UL); // make sure the only usable bits are the first 12
 
-            state = (rawADC >= 2000) ? 1 : 0; // change the state according to the threshold
-        }
+        state = (rawADC >= 2000) ? 1 : 0; // change the state according to the threshold
 
         // Refer to RM0008 page 173 on BSRR
         if (state) {

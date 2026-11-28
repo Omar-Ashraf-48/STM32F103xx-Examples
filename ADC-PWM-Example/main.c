@@ -56,7 +56,9 @@ int main () {
     RCC_APB1ENR |= (1 << 0); // enable TIM2
     
     // Refer to RM0008 page 172 on CRH and CRL and 161 (table 20 and 21)
+    IOPC_CRH &= ~(0xF << 20U); // clearing CRH for PC13 first before writing to it
     IOPC_CRH |= (2 << 20U); // configure PC13 as push/pull output
+
     IOPA_CRL &= ~(15); // configure PA0 as analog input
  
     // Refer to RM0008 page 240 on ADC_CR2
@@ -72,11 +74,11 @@ int main () {
 
     ADC1_CR2 |= (1 << 3); // reset calibration
     //the RSTCAL bit is reset by hardware automatically.
-    while (((ADC1_CR2 >> 2) & 1U) != 0) {} // wait for reset calibration to complete
+    while ((ADC1_CR2 >> 3) & 1U) {} // wait for reset calibration to complete
 
     ADC1_CR2 |= (1 << 2); // enable calibration
     //the CAL bit is reset by hardware automatically.
-    while (((ADC1_CR2 >> 2) & 1U) != 0) {} // wait for calibration to complete
+    while ((ADC1_CR2 >> 2) & 1U) {} // wait for calibration to complete
 
     ADC1_CR2 |= (1 << 20U);// enable the external trigger for regular conversions
     ADC1_CR2 |= (0b111 << 17U);// configure the External event select for regular group as SoftWare START (SWSTART)
@@ -100,12 +102,11 @@ int main () {
         ADC1_CR2 |= (1 << 22U); // start a regular conversion
         
         // Refer to RM0008 page 237 on ADC_SR
-        if ((ADC1_SR >> 1) & 1U) { // check for EOC
-            adc = (ADC1_DR * 100)/4095; // update the new value
-            adc &= ~(0xFFFFF000UL); // make sure the only usable bits are the first 12
-            adc = (adc == 100) ? 99: ((adc == 0) ? 1:adc); // make sure the value is between 1 and 99
-            setPWMdutyCycle(adc); // calculate the CCR1 value for the given duty cycle
-        }
+        while (!(ADC1_SR & (1 << 1))) {} // check for EOC
+        adc = (ADC1_DR * 100)/4095; // update the new value
+        adc &= ~(0xFFFFF000UL); // make sure the only usable bits are the first 12
+        adc = (adc == 100) ? 99: ((adc == 0) ? 1:adc); // make sure the value is between 1 and 99
+        setPWMdutyCycle(adc); // calculate the CCR1 value for the given duty cycle
 
         //refer to RM0008 page 173 on BSRR
         IOPC_BSRR = (state) ? (1 << 29) : (1 << 13); // turning the PC13 LED on and off according to it's state
