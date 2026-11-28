@@ -41,18 +41,36 @@ int main () {
 
     // Refer to RM0008 page 240 on ADC_CR2
     ADC1_CR2 |= (1 << 0); // enable ADC1
-    ADC1_CR2 |= (7 << 17);// configure the External event select for regular group as SoftWare START (SWSTART)
+
+    //we have to wait at least 2 ADC clock cycles for calibration to take place
+    //in this case our ADC runs on 4 MHz (default), we need to wait 0.5 us
+    //a nop instruction takes around 0.125 us, so we need four of them
+    __asm volatile ("nop");
+    __asm volatile ("nop");
+    __asm volatile ("nop");
+    __asm volatile ("nop");
+
+    ADC1_CR2 |= (1 << 3); // reset calibration
+    //the RSTCAL bit is reset by hardware automatically.
+    while (((ADC1_CR2 >> 2) & 1U) != 0) {} // wait for reset calibration to complete
+
+    ADC1_CR2 |= (1 << 2); // enable calibration
+    //the CAL bit is reset by hardware automatically.
+    while (((ADC1_CR2 >> 2) & 1U) != 0) {} // wait for calibration to complete
+
+    ADC1_CR2 |= (1 << 20U);// enable the external trigger for regular conversions
+    ADC1_CR2 |= (0b111 << 17U);// configure the External event select for regular group as SoftWare START (SWSTART)
 
     uint32_t rawADC = 0; // a variable to hold the ADC converted value
-
     uint8_t state = 0;
-    
+
     while (1) {
         // Refer to RM0008 page 240 on ADC_CR2
-        ADC1_CR2 |= (1 << 22); // start a regular conversion
-
+        if (((ADC1_SR >> 1) & 1) == 0) // make sure the pervious convesion is finished.
+        ADC1_CR2 |= (1 << 22U); // start a regular conversion
+        
         // Refer to RM0008 page 237 on ADC_SR
-        if ((ADC1_SR >> 1) & 1U) { // check for EOC
+        if (((ADC1_SR >> 1) & 0b1)) {// check for EOC
             rawADC = ADC1_DR; // update the new value
             rawADC &= ~(0xFFFFF000UL); // make sure the only usable bits are the first 12
 
@@ -65,5 +83,6 @@ int main () {
         } else {
             IOPC_BSRR = (1 << 13);
         }
+
     }
 }

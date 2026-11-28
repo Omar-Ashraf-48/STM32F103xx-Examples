@@ -27,15 +27,27 @@ LED blink with the selected duty cycle
 #define TIM2_CCMR1 (*(volatile uint32_t*) (TIM2+0x18UL))
 
 int main () {
-    RCC_CR &= 0x00000000UL; // clear the RCC control register
-
     //Refer to RM0008 page 134 on CFGR and page 132 on CR
     RCC_CFGR |= (0x7 << 18); // multiply the internal PLL circuit by 9
     RCC_CFGR |= (1 << 16); // use the external oscilator as the PLL source
     RCC_CFGR &= ~(1 << 17); // NOT divide the HSE by 2
-    RCC_CR = (1 << 24); // enable the PLL circuit
     RCC_CR |= (1 << 16); // enable the HSE oscilator
+
+    // NOTE: if the external oscilator doesn't exist of fails, the system is stuck in this
+    // loop, so you know something had gone wrong.
+    while (! ((RCC_CR >> 17) & 1)) {} // wait for the HSE to be ready
+
+    RCC_CR |= (1 << 24); // enable the PLL circuit
+
+    // NOTE: if the PLL was not configured correctly the system
+    // will be stuck in this loop, so you know something is wrong
+    while (! ((RCC_CR & (2)) == 2U )) {} // wait for the PLL to be ready
+
     RCC_CFGR |= (1 << 1); // use the PLL as the system clock
+    
+    // divide the System Clock (SYSCLK) by 2 for the low speed APB1 bus
+    //as its maxium frequency is 36MHz.
+    RCC_CFGR |= (4 << 8U);
 
     // Refer to RM0008 page 146 on APB2ENR and 148 on APB1ENR
     RCC_APB2ENR = (1U << 4); //enabling IOPC bus clocks
@@ -56,6 +68,8 @@ int main () {
     TIM2_PSC = 0x044AU; // 1098 in decimal
     TIM2_ARR = 0xFFFFU; // 65535 in decimal
 
+    // we will do a software PWM for simpilcity
+    // hardware PWM will be in future example.
     while (1) {
         // Refer to RM0008 page 410 on Status Register
         if ((TIM2_SR >> 0) & 1U) { // Checking for the update event

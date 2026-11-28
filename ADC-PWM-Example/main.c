@@ -52,26 +52,45 @@ void setPWMdutyCycle (uint32_t dutyCycle) {
 
 int main () {
     // Refer to RM0008 page 146 on APB2ENR and 148 on APB1ENR
-    RCC_APB2ENR = 0x00000215UL; // enable IOPC, IOPA, and ADC1
-    RCC_APB1ENR = (1 << 0); // enable TIM2
+    RCC_APB2ENR |= 0x00000215UL; // enable IOPC, IOPA, and ADC1
+    RCC_APB1ENR |= (1 << 0); // enable TIM2
     
     // Refer to RM0008 page 172 on CRH and CRL and 161 (table 20 and 21)
     IOPC_CRH |= (2 << 20U); // configure PC13 as push/pull output
     IOPA_CRL &= ~(15); // configure PA0 as analog input
-    
+ 
     // Refer to RM0008 page 240 on ADC_CR2
-    ADC1_CR2 |= 1U; //enable the ADC1
-    ADC1_CR2 |= (7 << 17U); // making the ADC start a conversion by software
-    
+    ADC1_CR2 |= (1 << 0); // enable ADC1
+
+    //we have to wait at least 2 ADC clock cycles for calibration to take place
+    //in this case our ADC runs on 4 MHz (default), we need to wait 0.5 us
+    //a nop instruction takes around 0.125 us, so we need four of them
+    __asm volatile ("nop");
+    __asm volatile ("nop");
+    __asm volatile ("nop");
+    __asm volatile ("nop");
+
+    ADC1_CR2 |= (1 << 3); // reset calibration
+    //the RSTCAL bit is reset by hardware automatically.
+    while (((ADC1_CR2 >> 2) & 1U) != 0) {} // wait for reset calibration to complete
+
+    ADC1_CR2 |= (1 << 2); // enable calibration
+    //the CAL bit is reset by hardware automatically.
+    while (((ADC1_CR2 >> 2) & 1U) != 0) {} // wait for calibration to complete
+
+    ADC1_CR2 |= (1 << 20U);// enable the external trigger for regular conversions
+    ADC1_CR2 |= (0b111 << 17U);// configure the External event select for regular group as SoftWare START (SWSTART)
+
     // Since we didn't change the system clock it will default to
     //the internal HSI clock, which is an RC oscilator
     //with a frequency of 8 MHz.
     // The output frequency of the Timer (Fout) will be:
     //(systemClock)/((ARR+1)(PSC+1))
     // We need a 1 Hz signal (you can change it if you like).
-    TIM2_CR1 |= 1U; // enable the counter of TIM2
     TIM2_PSC = 0x0200U; // 512 in decimal
     TIM2_ARR = 0x3D08U; // 15624 in decimal
+
+    TIM2_CR1 |= 1U; // enable the actual timer counter of TIM2
 
     uint32_t adc = (ADC1_DR * 100)/4095;
 
