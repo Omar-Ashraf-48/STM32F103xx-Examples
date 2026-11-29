@@ -3,8 +3,11 @@ Made and tested by Omar-Ashraf-48, you are free to use these examples for
 whatever perpose you like :) <3.
 
 The Setup:
-Just connect your STM32F103xx to power and watch the OnChip
-LED blink with the selected duty cycle
+Just connect your STM32F103xx to power
+connect an LED to PA0 (anode to the pin and cathode to a resistor to GND)
+
+NOTE: if you forget the resistor (1K ohm is okay) the LED or the MCU might be completly damaged.
+ANOTHER NOTE: this is the only example that uses hardware PWM, the other ones shows software PWM, just to showcase the two.
 */
 
 #include <stdint.h>
@@ -15,16 +18,18 @@ LED blink with the selected duty cycle
 #define RCC_CR (*(volatile uint32_t*)0x40021000UL)
 #define RCC_CFGR (*(volatile uint32_t*)0x40021004UL)
 
-#define IOPC_BSRR     (*(volatile uint32_t*)0x40011010UL)
-#define IOPC_CRH      (*(volatile uint32_t*)0x40011004UL)
+#define IOPA 0x40010800UL
+#define IOPA_BSRR     (*(volatile uint32_t*)(IOPA + 0x10UL))
+#define IOPA_CRL      (*(volatile uint32_t*)(IOPA + 0x00UL))
 
 #define TIM2 0x40000000UL
 #define TIM2_CR1 (*(volatile uint32_t*)TIM2)
 #define TIM2_SR (*(volatile uint32_t*)(TIM2+0x10U))
 #define TIM2_PSC (*(volatile uint32_t*)(TIM2+0x28U))
 #define TIM2_ARR (*(volatile uint32_t*)(TIM2+0x2CU))
-#define TIM2_CCR1 (*(volatile uint32_t*) (TIM2+0x34UL))
+#define TIM2_CCR2 (*(volatile uint32_t*) (TIM2+0x38UL))
 #define TIM2_CCMR1 (*(volatile uint32_t*) (TIM2+0x18UL))
+#define TIM2_CCER (*(volatile uint32_t*) (TIM2+0x20UL))
 
 int main () {
     //Refer to RM0008 page 134 on CFGR and page 132 on CR
@@ -50,15 +55,19 @@ int main () {
     RCC_CFGR |= (4 << 8U);
 
     // Refer to RM0008 page 146 on APB2ENR and 148 on APB1ENR
-    RCC_APB2ENR = (1U << 4); //enabling IOPC bus clocks
+    RCC_APB2ENR = (1U << 2); //enabling IOPA bus clocks
     RCC_APB1ENR = (1U << 0); //enabling TIM2
-    IOPC_CRH = (1U << 20); // configuering PC13 as push/pull output
 
+    IOPA_CRL &= !(0xFU << 4); // clearing the CNF and MODE of PA1
+    IOPA_CRL |= (10U << 4); // configuering PA1 as push/pull alternate function output
+
+    //NOTE: channel 2 is mapped to PA1 by default, and uses CCR2
+    TIM2_CCER = (1U << 4U); // enable channel 2
+    TIM2_CCR2 = 0x3333U;  // selecting a near 20% duty cycle
+    TIM2_CCMR1 |= (6U << 12U); // making channel 2 in PWM mode 1
+    
     // Refer to RM0008 page 404 on Control Register 1
     TIM2_CR1 |= 1U; //enabling the counter of TIM2
-
-    TIM2_CCR1 = 0x3333U;  // selecting a near 20% duty cycle
-    TIM2_CCMR1 = 0x0000U; // reseting the CCMR
 
     // Since we did change the system clock to
     //the PLL clock and made the frequency 72 MHz.
@@ -71,14 +80,7 @@ int main () {
     // we will do a software PWM for simpilcity
     // hardware PWM will be in future example.
     while (1) {
-        // Refer to RM0008 page 410 on Status Register
-        if ((TIM2_SR >> 0) & 1U) { // Checking for the update event
-            IOPC_BSRR = (1U << 29); // activating the OnChip LED (it's active low)
-            TIM2_SR &= ~(1 << 0); // The UIF must be cleared by software.
-        } else if ((TIM2_SR >> 1) & 1U) { // Checking for the output compare flag
-            IOPC_BSRR = (1U << 13); // deactivating the OnChip LED (it's active low)
-            TIM2_SR &= ~(1 << 1); // The CC1IF must be cleared by software.
-        }
+        // just do nothing :)
     }
     return 0;
 }
