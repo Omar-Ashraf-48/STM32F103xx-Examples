@@ -38,6 +38,15 @@ int main () {
     RCC_CFGR &= ~(1 << 17); // NOT divide the HSE by 2
     RCC_CR |= (1 << 16); // enable the HSE oscilator
 
+
+    // divide the System Clock (SYSCLK) by 2 for the low speed APB1 bus
+    //as its maxium frequency is 36MHz.
+    RCC_CFGR |= (4 << 8U);
+
+    // Refer to RM0008 page 146 on APB2ENR and 148 on APB1ENR
+    RCC_APB2ENR = (1U << 2); //enabling IOPA bus clocks
+    RCC_APB1ENR = (1U << 0); //enabling TIM2
+
     // NOTE: if the external oscilator doesn't exist of fails, the system is stuck in this
     // loop, so you know something had gone wrong.
     while (! ((RCC_CR >> 17) & 1)) {} // wait for the HSE to be ready
@@ -46,17 +55,10 @@ int main () {
 
     // NOTE: if the PLL was not configured correctly the system
     // will be stuck in this loop, so you know something is wrong
-    while (RCC_CR & (1U << 25U)) {} // wait for the PLL circuit to be ready
+    while (!(RCC_CR & (1U << 25U))) {} // wait for the PLL circuit to be ready
 
     RCC_CFGR |= (1 << 1); // use the PLL as the system clock
-    
-    // divide the System Clock (SYSCLK) by 2 for the low speed APB1 bus
-    //as its maxium frequency is 36MHz.
-    RCC_CFGR |= (4 << 8U);
-
-    // Refer to RM0008 page 146 on APB2ENR and 148 on APB1ENR
-    RCC_APB2ENR = (1U << 2); //enabling IOPA bus clocks
-    RCC_APB1ENR = (1U << 0); //enabling TIM2
+    while (((RCC_CFGR >> 2) & (3U)) != 2U) {} // wait for the PLL to be the system clock
 
     IOPA_CRL &= ~(0xFU << 4); // clearing the CNF and MODE of PA1
     IOPA_CRL |= (10U << 4); // configuering PA1 as push/pull alternate function output
