@@ -46,10 +46,9 @@ int main () {
 
     // NOTE: if the PLL was not configured correctly the system
     // will be stuck in this loop, so you know something is wrong
-    while (! ((RCC_CR & (2)) == 2U )) {} // wait for the PLL to be ready
+    while (RCC_CR & (1U << 25U)) {} // wait for the PLL circuit to be ready
 
     RCC_CFGR |= (1 << 1); // use the PLL as the system clock
-    while (RCC_CR & (1U << 26U)) {} // wait for the PLL circuit to be ready
     
     // divide the System Clock (SYSCLK) by 2 for the low speed APB1 bus
     //as its maxium frequency is 36MHz.
@@ -63,7 +62,7 @@ int main () {
     IOPA_CRL |= (10U << 4); // configuering PA1 as push/pull alternate function output
 
     //NOTE: channel 2 is mapped to PA1 by default, and uses CCR2
-    TIM2_CCMR1 &= (3U << 8U); // configure timer 2 channel 2 as output, this is the default state anyways
+    TIM2_CCMR1 &= ~(3U << 8U); // configure timer 2 channel 2 as output, this is the default state anyways
     TIM2_CCER = (1U << 4U); // enable channel 2
     TIM2_CCR2 = 0x3333U;  // selecting a near 20% duty cycle
     TIM2_CCMR1 |= (6U << 12U); // making channel 2 in PWM mode 1
