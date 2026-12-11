@@ -2,7 +2,7 @@
 Made and tested by Omar-Ashraf-48, you are free to use these examples for
 whatever perpose you like :) <3.
 
-The Setup:
+NOTE:
 this is just a code that sends generic data over I2C, if you want an working example
 there is an SSD1306 OLED display I2C example that uses the same code, check it out
 */

@@ -2,9 +2,8 @@
 Made and tested by Omar-Ashraf-48, you are free to use these examples for
 whatever perpose you like :) <3.
 
-The Setup:
-this is just a code that sends generic data over I2C, if you want an working example
-there is an SSD1306 OLED display I2C example that uses the same code, check it out
+NOTE:
+connect VDD (3.3V) and GND to the display, connect PB6 to SCK and PB7 to SDA
 */
 
 #include <stdint.h>
