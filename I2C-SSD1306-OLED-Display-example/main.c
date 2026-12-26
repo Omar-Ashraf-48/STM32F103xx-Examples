@@ -102,7 +102,7 @@ int main () {
     clearDisplay();
 
     fillCircle(63, 31, 20);
-    fillRect(0, 0, 20, 10);
+    fillRect(40, 0, 20, 10);
 
     updateDisplay();
 
@@ -228,3 +228,5 @@ void fillCircle (uint8_t x, uint8_t y, uint8_t r) {
         }
     }
 }
+
+void SystemInit ( void ) {}

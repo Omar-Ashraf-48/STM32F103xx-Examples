@@ -44,8 +44,8 @@ int main () {
     RCC_CFGR |= (4 << 8U);
 
     // Refer to RM0008 page 146 on APB2ENR and 148 on APB1ENR
-    RCC_APB2ENR = (1U << 2); //enabling IOPA bus clocks
-    RCC_APB1ENR = (1U << 0); //enabling TIM2
+    RCC_APB2ENR |= (1U << 2); //enabling IOPA bus clocks
+    RCC_APB1ENR |= (1U << 0); //enabling TIM2
 
     // NOTE: if the external oscilator doesn't exist of fails, the system is stuck in this
     // loop, so you know something had gone wrong.
