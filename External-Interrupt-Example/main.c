@@ -1,3 +1,14 @@
+/*
+Made and tested by Omar-Ashraf-48, you are free to use these examples for
+whatever perpose you like :) <3.
+
+The Setup:
+connect a passive push button between PA0 and VDD, just like that
+
+NOTE:
+there is no button debouncing in this example
+*/
+
 #include <stdint.h>
 
 //Defining registers addresses, refer to RM0008 on Memory map

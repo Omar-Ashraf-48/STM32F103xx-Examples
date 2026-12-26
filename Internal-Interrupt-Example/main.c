@@ -1,3 +1,8 @@
+/*
+Made and tested by Omar-Ashraf-48, you are free to use these examples for
+whatever perpose you like :) <3.
+*/
+
 #include <stdint.h>
 
 //Defining registers addresses, refer to RM0008 on Memory map
@@ -32,7 +37,6 @@ int main () {
     //refer to RM0008 on RCC APB1ENR and APB2ENR
     RCC_APB2ENR |= (1U << 4);//enables IOPC
     RCC_APB1ENR |= 1U; // enables TIM2
-
 
     //refer to RM00008 on NVIC vector table for the positions and
     //DUI0552 on NVIC and ISER
